@@ -1,0 +1,44 @@
+Handover rehearsal • Original mock dialogue, abbreviated for the offline test
+
+16:03
+[Hank Steele] From Halfway, Wending, this is The Handover on The Frequency.
+[Kai] The model village needs a tenant for its smallest storefront.
+[Hank Steele] I walked past it twice. Thought it was a letterbox.
+[Kai] Exactly. Give it a sign big enough to see from the road.
+[Hank Steele] It's a model village. Your sign would shade the entire school.
+[Kai] Put the sign on the bus.
+[Hank Steele] The bus goes in a drawer at six.
+
+16:24
+[Hank Steele] There's a shop for rent in the model village. A tailor rents it just to display a single brass button.
+[Kai] Ivan, you saw the button. Could you read the shop name from the road?
+[Ivan] I thought it was the sun.
+[Hank Steele] You were standing where?
+[Ivan] On the path. There's a little bench. I got down to bench height.
+[Kai] Hang on. You got down on the pavement?
+[Ivan] Well, that's how tall his customers are.
+[Hank Steele] Thank you. Somebody finally looked at it properly.
+[Ivan] There's a problem with the glare, though.
+[Kai] All right, Ivan. We'll pass that on.
+[Hank Steele] Put Kai's sign up. The school could use the shade.
+
+16:38
+[Hank Steele] The tailor's button is on display in the model village. Visitors want the tiny suit that goes with it. The tailor takes measurements for dolls.
+[Kai] Do you take the doll in, or just the measurements?
+[Hank Steele] Take it in. Otherwise how's he going to know which arm bends?
+[Kai] I had a jacket like that.
+[Hank Steele] You still do. You turn your whole body to reach the cough switch.
+[Kai] I thought that was discreet.
+[Hank Steele] You face the wall, Kai.
+
+16:54
+[Kai] The model village tailor is making doll clothes to match that button. The first suit fits. The button covers the entire jacket.
+[Hank Steele] Can they get it through the buttonhole?
+[Kai] They could make the hole bigger.
+[Hank Steele] Then there's no jacket.
+[Kai] Fair. What's the doll supposed to do when it gets warm?
+[Hank Steele] Same as you.
+[Kai] Turn and face the wall?
+[Hank Steele] Take the button off. Leave the jacket on.
+
+Rust playout passed

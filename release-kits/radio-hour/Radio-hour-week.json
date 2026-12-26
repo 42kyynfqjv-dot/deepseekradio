@@ -1,0 +1,107 @@
+{
+  "method": "One projected week at target durations, 45-minute queue, standard clock. Prompt bytes use UTF-8. Estimates use ceil(characters/4) per scene and the configured 1200-token planning floor. News shown separately. No forecast, paid calls, real completions, outages, TTS, specials, spots or DST changes.",
+  "old": {
+    "calls": 4477,
+    "prompt_bytes": 14679822,
+    "estimated_input": 3664500,
+    "estimated_with_floor": 5372400,
+    "output_allowance": 3932293,
+    "largest_request": 2268
+  },
+  "new": {
+    "calls": 4477,
+    "prompt_bytes": 12184934,
+    "estimated_input": 3040789,
+    "estimated_with_floor": 5372400,
+    "output_allowance": 3905168,
+    "largest_request": 2268
+  },
+  "air_hours_checked": 168,
+  "max_hourly_increase": {
+    "calls": 0,
+    "prompt_bytes": 0,
+    "estimated_input": 0,
+    "estimated_with_floor": 0,
+    "output_allowance": 0,
+    "largest_request": 0
+  },
+  "same_schedule_sha256": "17a05545016174a1bc3c681e1e4c06384a6c4c114012861ee1c96daa76eb1c89",
+  "news_each": 161,
+  "completed_day_stories_each": 7,
+  "hourly_stories": {
+    "morning_scramble": {
+      "hours": 28,
+      "started": 28,
+      "completed": 28,
+      "dispatches": 112
+    },
+    "refined_palate": {
+      "hours": 21,
+      "started": 21,
+      "completed": 21,
+      "dispatches": 84
+    },
+    "complaints_department": {
+      "hours": 21,
+      "started": 21,
+      "completed": 21,
+      "dispatches": 84
+    },
+    "the_handover": {
+      "hours": 21,
+      "started": 21,
+      "completed": 21,
+      "dispatches": 84
+    },
+    "culture_vulture": {
+      "hours": 21,
+      "started": 21,
+      "completed": 21,
+      "dispatches": 84
+    },
+    "night_shift": {
+      "hours": 21,
+      "started": 21,
+      "completed": 21,
+      "dispatches": 84
+    }
+  },
+  "played_cross_show_echoes": [
+    [
+      "culture_vulture",
+      "night_shift",
+      "2026-12-14T22:53:55"
+    ],
+    [
+      "morning_scramble",
+      "refined_palate",
+      "2026-12-15T10:54:05"
+    ],
+    [
+      "refined_palate",
+      "complaints_department",
+      "2026-12-16T13:53:40"
+    ],
+    [
+      "complaints_department",
+      "the_handover",
+      "2026-12-17T16:53:05"
+    ],
+    [
+      "the_handover",
+      "culture_vulture",
+      "2026-12-18T19:54:05"
+    ],
+    [
+      "culture_vulture",
+      "night_shift",
+      "2026-12-19T22:55:45"
+    ],
+    [
+      "morning_scramble",
+      "refined_palate",
+      "2026-12-20T10:55:35"
+    ]
+  ],
+  "future_fact_spills": 0
+}

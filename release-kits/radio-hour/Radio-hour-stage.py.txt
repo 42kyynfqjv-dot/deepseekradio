@@ -1,0 +1,262 @@
+"""Build a private candidate from the installed tree. Never write to the app."""
+import argparse
+import ast
+import difflib
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+HERE = Path(__file__).resolve().parent
+BASE = {
+    "src/performers.py": "9e9d1d386c072551b14d5b5098a6942bc64d1c0f085fdb6326010e810b3a6a14",
+    "src/tts.py": "a06801496cbb3fcf96fd36d77e33e7d92f473f2a8212b0af3fabfff82c6f8f12",
+    "src/scene.py": "ba7aa1c991f52ef030637fddae20f90cb89400588c622ace5c38b199f7b73e00",
+    "src/orchestrator.py": "82abb5d5f908d4cee7f7c95f4ad2109d8ef4811abd92757ef34288d7fccda436",
+    "config.yaml": "aa79b5c1a1886129df4c07be007a26de3bdfbd376afe2134a2429c4666ccc74a",
+    "events/registry.yaml": "4491e28e26c7fce6c68f005da09c89794c98e3d9848c08c92111e05ea373f9d0",
+    "personas/complaints_desk.md": "105ea4f00689b35279007d0eaf48ce336c7c70c8ad451cb0620890676d7f4ae4",
+    "personas/cosima.md": "b8f41a1e1cbcf8d17b79493b784e099c8408d75a5d760bdd712cac6566a93a63",
+    "personas/dawn.md": "419450a8f28f6390f2fdd9ee00313bfd231cbba7924a210ea1ef0fc9e963911d",
+    "personas/guests.md": "00bcb2534645581b27efc54a2d634e9b7476451dc637ec5eccdde56ce40783e1",
+    "personas/hank.md": "86d320b09a712cd2ca8cb3ba1b47a81ba8583fd726bc1e940074e32dd7503655",
+    "personas/kai.md": "b59cbb6a29521be37b22e79be924444c09b7ab3b753fe6491dfc009f39ef970b",
+    "personas/peach.md": "591ea1436abd1d0576679845600cef686a6317f9fb489bb07c4c515ca0742303",
+    "personas/reginald.md": "cf38978b4059339951fac98b2325f79f4f2f109ffd38d3f0a651f5f8842bb35d",
+    "personas/roz.md": "a96e963625100cd8d826271232b4e49ccfc6305566e754f85b6862fbe37986d2",
+    "personas/vivian.md": "a4ae078537cbf0fce643673d1506f9128e86c34fbf65173874f93901767040c3",
+    "personas/watcher.md": "a0b16b3d4afead0404f00409a152c70086c9324a62fb7f12b2d81a1fe43825da",
+    "personas/wesley.md": "0dc1cf1723f79f681916932a18051b9101262346500479eb14abba6cd2c5eb92",
+    "player/schema.sql": "40bb47873e6e2d4bafd96ec1d775837135974955e7fcd66fc20f4fa0d10e985b",
+    "schedule.yaml": "7b9694886daae03ddeae5c545c1e64592be2fb7bcbec9de28fc004b1861429ec",
+    "scripts/simulate_week.py": "6a5f6bfead5b6bedc617b95f56d3e05dfbb6ef1471749f663063d42bd8938331",
+    "src/__init__.py": "1dbb93c8db37e6acfca5a2e551ded3c1fd80c2d7b8bcb12a3bb8d9d07ce03247",
+    "src/arcs.py": "25c7e9550ab2db9b6f72e305543e46275e5b20c85e298c3160d9584e3100f2b1",
+    "src/assignments.py": "8f0727c2fa37acf7e900ccdb7279c98d808fb89138647c1166df064eb2bebe83",
+    "src/blizzard.py": "1da38f94f396603d9437a772464817fcfe99305582fe0c2e7d45a0cf6f963ebb",
+    "src/buffer.py": "a3fdac2950fbfd8a10cf78cb5971cb37b0054755f494f20dbc461ddb5012ee43",
+    "src/canonguard.py": "2cf528a6f3b2777091c399092b75d8ae5c8758f85891b4cee5fe0453b5df9d58",
+    "src/census.py": "3b6b0af69c27d96ba421c329c94277e0225324ea16a9787526b5b7948546e941",
+    "src/census_clerk.py": "f0df6874764d9dc11281791389a39945875e2a8f86b48bcf608aca955d26a4ab",
+    "src/clock.py": "ddf1a5057e7c06d09d88339319f282bb4eb2a0dcecb7b2340d2b6e6c6cc05b77",
+    "src/contests.py": "8a08f976cc269e90f4692f6e27c2936b4db1ce9146ebb777134078479c0c743b",
+    "src/continuity.py": "4ef3a6801fac83af53e8dcde5bad2899bf7ebdd0813d0dc15de6c34fbf7267a7",
+    "src/continuity_desk.py": "59058ae204dcbf07a2fab3439358955a559f728d13a70c037686938c3d67a790",
+    "src/costs.py": "7c87a2116c27dddeda37f6376a50fd4b17f33afe3b58f8be1e57b442d5c2254f",
+    "src/dawn.py": "7d4344aefbc17f37063413031d083333ef10d823323da79e6bd18088e5e1604b",
+    "src/drive.py": "f770d8a50f85c2302d67813373cb52b002146fe63622979574f4db1ace762717",
+    "src/events/__init__.py": "97a215a7ee9c15081aa9907d263675a54d83671478905bbc2aed817724a5553d",
+    "src/events/compose.py": "fa2a21b3965e870822fc774c9ba970be2194f50d4df7753abfb884f11ec92509",
+    "src/events/derivers.py": "6735280667857b63c98f084233bee81d9334b9f433d2b8134da101a4a26da9fd",
+    "src/events/promo.py": "d5ce8bd2b9709b9e8d8b774fb8559e5f4ce2108ef7ff0b252836b586ce184f7c",
+    "src/events/publish.py": "027a41fe89576bbab55744ec2d10e18173d104f0d6a90b3ae99b8346691f3ab7",
+    "src/events/registry.py": "dfe4d1e799e3b117777e4195580846daa1ba05082f74ace55139e2226529fc28",
+    "src/formats.py": "7fd55dc434313902efaf26d6b07935abadb39cbf5dda1ea27e0284a6f6606e40",
+    "src/handover.py": "9e94d6e6a379ff08135952671927179dc9e3860fccf4adc0576cd18dc242ba6e",
+    "src/lore.py": "d81e7905da7b38fbddca57e7d6fcd232c4e9348b9880804c572d03491315d372",
+    "src/music/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/music/chartguard.py": "7f8eca0efab637e3d282263891b31e5b8d8cb888fc694030909bd9abfd131451",
+    "src/music/hot10.py": "0b322359a6f15099cf71ea9bf0a40b1fff8689d5125354abc74ffae6b600b417",
+    "src/music/sheets.py": "beef4341305c805450735716d88ef1905b4fa7c8b6e02eaae6a75dd16924c3c2",
+    "src/nameguard.py": "adc64d1e0d6375939ef979ffb05ed1f073b662d7f6696151ea6bdc675cf1db55",
+    "src/news.py": "a4cd84f7bceadf5f9b6f88c982968d95a03477f8dcb754d795e40c343de10536",
+    "src/openrouter.py": "f6a69107c4dcccfbe4e05ac82e2fbc294383cda4dd5909fcf55400b909ac9ba0",
+    "src/piper_voices.py": "8f9497cdf5fb8f32bf82e0dd47a0de7bd3893811bc2f7262ed5a9366bd4cc7c5",
+    "src/podcast.py": "862abef76e0d4cc6df1f98f2edcb26c0fdf82dceee1bbe208853c31d1ad5fd6f",
+    "src/situations.py": "a1fe63ac87b9e37690de23d76df1e86f66fdd00b859484bbeee7f3db892fb6ba",
+    "src/spend.py": "94de257b93223c7730775be73686710701183035fccefd24fae3f6d1e19db186",
+    "src/spots.py": "3672dc3a22040f3e36f0262ec12d88e3445e174f760ef2b03f6a6fb33d1d461f",
+    "src/statehouse/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/statehouse/calendar.py": "7edaa78992b4813d6c23fa513e1f69e22771335861b35b1bdbb7664c73b59fd8",
+    "src/statehouse/civicguard.py": "b26582ef561fdf56eb1fdbe35dcb9995a882a8cde902cf8a8b25587d6a76fc8d",
+    "src/statehouse/docket.py": "20e17fbad48d8cbe0c60806233129949fad33e2160174fe2b25cdc058c4f87e7",
+    "src/statehouse/elections.py": "0e081d3f226a4244f69c8652130b9a420f9459a990f05fc8af564fa062b711c2",
+    "src/statehouse/engine.py": "3a489079ef76578696000e6729789338001f0eef119d5a9af5df95ac09c64794",
+    "src/statehouse/members.py": "169682dd5bb36e4c419425583959ea8f9db638c00efd66a6a5000218dc305a48",
+    "src/statehouse/publish.py": "eb62cbf2c5a811224e4e6955553088ec2e1750ad97d003dee6fd4b13714089f1",
+    "src/statehouse/returns.py": "b191e4e906d8644d27de8bc391ac57b578155c4331676c694b8d1f53d87757e2",
+    "src/statehouse/sheets.py": "97d9beaadb2635fbf7f74e48e97ecd5860d29d5316c5501434898cea6ca3356d",
+    "src/statehouse/votes.py": "20f51f2d257b31929fe67d2dc181a888ffc1a6c4aa07f7cd504127df79147dc8",
+    "src/switchboard.py": "6e6e777eb7c82cb148c79595b06af583ee2701e96261a503c2e75437cfe80deb",
+    "src/timing.py": "9d54ca43e823fdd031d7634a004ebba06e5e5ca1349e26f6063e7287224a5902",
+    "src/town_story.py": "51ef5622705c6ac1e1e875d10194d2274f043ab1d4a52e3c87921da6541c0c40",
+    "src/towndesk.py": "44eaffb3342bec3ea4094e12019f0a54fe22528778a49ca8b8846731dfb07354",
+    "src/traffic.py": "a97eeb91e2dddc239cce4f5209d2e062382db442fcf6f1cab9c97ec8bacd47d4",
+    "src/watcherlore.py": "b9271d3201fae15324e6d1ed5ec6dab2c455a6ca2ea6e68717277822ff2661b2",
+    "src/world.py": "55ce668d25d380ace1a8f4daf9d37ab2494285ced32075a23b7efbf94a35af81",
+    "src/world_consumers.py": "9d5889e3b372e978ad8efd2d6d656cde00890dbd5e2c54ca51e7d5d47c5ce712",
+    "src/writer.py": "36587cc2c7ce31d791c87495b40135f2f4919ccc122261e9d50acbf2a74742c9",
+    "station/bible.md": "a6234a2c8936eb193fd67f0e07132483d86b1749478ef0bad551d99b05418f25",
+    "station/formats/complaints_department.yaml": "747fa12681a641ba9bf912bb54c4ddfc6a5aef898db850a0a28e1957dd471988",
+    "station/formats/culture_vulture.yaml": "79f9ed46fdc7243f10c3610ef179b7dc8dae30518e17c1365ffbd7bf959b7811",
+    "station/formats/morning_scramble.yaml": "552207d16394ddb833eaa40d1d2fb1a1254b980ddd6892b0a3494231103793e5",
+    "station/formats/night_shift.yaml": "dff7a1b5bb66f65b2a6ff9c8f0aa87333b537e357f772c862178336d31fc5281",
+    "station/formats/refined_palate.yaml": "aa02484612aac2f3ab4bce19a473dd0ba7234a5d0ffbf88a572bfdf214b0059f",
+    "station/formats/static_hour.yaml": "a834c40343b7d541fc853fa9ce2fd63794d01bac153f53697a41d8c54eff8c19",
+    "station/formats/the_handover.yaml": "640d29e8319b2e92c65e13a824d82a4c73e58265b108709df33572e81dec0765",
+    "station/reserve.yaml": "4da51039eaf8d6d611f95fcffcda86eb7adfa596f6bf0148742881744bbd659c",
+    "station/reserve_full_cast.yaml": "a1fe952eb37a2af60846f1afec260b712493e08a9085222b7dc07916bb882b40",
+    "station/reserve_postcards.yaml": "2d51a0863d2828a67fcef752c6674ae4197a7f8cfd27d0552b560ff075f1e00c",
+    "station/situations.yaml": "1a4b5cd4a9a3ff020449af29d894e3d16089e4c9e6af65b4957203b3dc46b003",
+    "station/town_stories.yaml": "a2a8188cb3b61aa2f82ed509a2f2c98e965c1bbba20d5a77cb4ad37c980a66f6"
+}
+TARGET = {
+    "src/performers.py": "c9c5ee8c8d84723789adf787f28e1e3f56bcd8f6b9d39965d436276dbfc4d809",
+    "src/tts.py": "821301fd7f5d9b1a37e4b4b911112f0fc51545a38056ee22af058d38271ef6d0",
+    "src/scene.py": "968a90002af08b87b03ada3a30be5417e6f37c39697ec8400a7e0733cddef4b7",
+    "src/orchestrator.py": "9e64206e94547e1d47df8b662b87285d2a6aea65a859b4cb55148c2867c2be50",
+    "src/hour_story.py": "b0dd40b651544d39ef9bfb2bbab9a3ab63a398ee021d7a917630c097a5acb4b1",
+    "src/dialogue.py": "615c327b6919ce4fe20a34480d914005436f7240e478057f1101fbf1dc4ee056",
+    "station/hour_stories.yaml": "b70edf5f4e4675fc31f1480a8a880882c5bd7fc18ed2d472f1b39f3bccdf743b"
+}
+PATCHES = {"Radio-hour-RC.patch.txt": "dc61f5ad66dfe97de8194b2fa8d7708a404abfa94091c3e64857925f90235811",
+           "Radio-hour-tests.patch.txt": "9f682e41ecc124ee066819006390ba566a464a7f433d7a4dc947f8620087711b"}
+
+
+def stop(reason):
+    raise SystemExit("STOP: " + reason)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def apply(root, content, reverse=False):
+    for flag in (["--dry-run"], []):
+        p = subprocess.run(["patch", "--batch", "--no-backup-if-mismatch", "--fuzz=0",
+                            "-R" if reverse else "--forward", "-p1", *flag],
+                           input=content, cwd=root, capture_output=True)
+        if p.returncode:
+            stop("Exact patch failed in scratch. Review " + p.stdout.decode()[:450])
+
+
+def blocks(data):
+    # Only read the pinned diff. For files changed since the saved release,
+    # re-anchor each individual edit inside its original Python function.
+    found = {}
+    for line in data.decode().splitlines(True):
+        if line.startswith("+++ b/"):
+            name = line[6:].strip()
+            found[name] = []
+        elif line.startswith(("@@ ", " ")):
+            inside = False
+        elif line.startswith(("-", "+")) and not line.startswith("--- "):
+            if not inside:
+                found[name].append([[], []])
+            inside = True
+            found[name][-1][line[0] == "+"].append(line[1:])
+    return {name: [("".join(a), "".join(b)) for a,b in pairs]
+            for name,pairs in found.items()}
+
+
+def reanchor(rel, code, edits):
+    if rel == "src/scene.py":
+        anchors = [("_brief", '    slot = "–".join(scene.window)\n'),
+                   ("decode", "    return checked\n")]
+    elif rel == "src/orchestrator.py":
+        anchors = [("_produce", ""), ("_produce", "")]
+    else:
+        stop("Unrecognized drift in " + rel + ". Preserve it and rebase manually.")
+    if len(anchors) != len(edits):
+        stop("Unexpected number of changes in "+rel)
+    for (fn, prefix), (removed, added) in zip(anchors, edits, strict=True):
+        nodes = [n for n in ast.parse(code).body if isinstance(n, ast.FunctionDef) and n.name == fn]
+        if len(nodes) != 1:
+            stop("Missing or duplicate " + fn)
+        lines = code.splitlines(True)
+        i, j = nodes[0].lineno - 1, nodes[0].end_lineno
+        body = "".join(lines[i:j])
+        old, new = (prefix, added + prefix) if prefix else (removed, added)
+        if not old or body.count(old) != 1 or added in body:
+            stop("Changed or ambiguous edit site in " + rel + " " + fn)
+        code = "".join(lines[:i]) + body.replace(old, new) + "".join(lines[j:])
+    compile(code, rel, "exec")
+    return code
+
+
+def main(app, dest):
+    app = app.resolve(strict=True)
+    dest = dest.resolve()
+    if dest == app or app in dest.parents or dest.exists():
+        stop("Use a fresh destination outside the app.")
+    os.umask(0o077)
+    for name, expected in PATCHES.items():
+        if digest(HERE / name) != expected:
+            stop(name + " digest mismatch. Preserve UTF-8 and the final LF.")
+    if any((app / n).exists() or (app / n).is_symlink() for n in TARGET if n not in BASE):
+        stop("A new path is already occupied. Check for a partial or previous install.")
+    dest.mkdir()
+    before, after = dest/"before", dest/"after"
+    # Do not copy .env, runtime data, logs, models, credentials or the queue.
+    names = {n for n in BASE if (app/n).is_file() or n in TARGET}
+    for pattern in ("src/**/*.py", "station/formats/*.yaml", "station/*.yaml",
+                    "personas/*.md", "events/registry.yaml"):
+        names.update(str(p.relative_to(app)) for p in app.glob(pattern))
+    for rel in sorted(names):
+        p = app/rel
+        if not p.is_file() or p.resolve() != p:
+            stop("Missing file or symbolic link: " + rel)
+        if rel == "config.yaml" and digest(p) != BASE[rel]:
+            stop("Configuration differs from the known non-secret release. Compare settings locally.")
+        (before/rel).parent.mkdir(parents=True, exist_ok=True)
+        (before/rel).write_bytes(p.read_bytes())
+    current = {n:digest(before/n) for n in sorted(names)}
+    missing = sorted(set(BASE)-set(current))
+    if missing:
+        stop("Missing reference paths: "+", ".join(missing))
+    drift = [n for n in current if BASE.get(n) != current[n]]
+    (dest/"drift.txt").write_text("".join(f"{current[n]}  {n}\n" for n in drift))
+    print("Files differing from the recovery set:", ", ".join(drift) or "none")
+    shutil.copytree(before, after)
+    runtime = (HERE/"Radio-hour-RC.patch.txt").read_bytes()
+    parts = blocks(runtime)
+    if set(parts) != set(TARGET):
+        stop("Runtime patch file list differs")
+    sections = [b"--- "+piece for piece in runtime.split(b"--- ")[1:]]
+    if len(sections) != len(TARGET):
+        stop("Unexpected diff layout")
+    for rel, section in zip(parts, sections, strict=True):
+        if rel in drift:
+            body = reanchor(rel, (before/rel).read_text(), parts[rel])
+            (after/rel).write_text(body)
+        else:
+            apply(after, section)
+            if digest(after/rel) != TARGET[rel]:
+                stop("Incorrect target " + rel)
+        if rel.endswith(".py"):
+            compile((after/rel).read_text(), rel, "exec")
+    for rel in ("src/scene.py","src/orchestrator.py"):
+        old, new = (before/rel).read_text(), (after/rel).read_text()
+        for marker in ("scramble", "watcher", "cue_handover", "wesleys_weather"):
+            if old.lower().count(marker) != new.lower().count(marker):
+                stop("Protected marker changed: "+marker)
+    # Rebuild against these exact inputs, including all preserved local edits.
+    patch = "".join(line for rel in TARGET for line in difflib.unified_diff(
+        (before/rel).read_text().splitlines(True) if rel in BASE else [],
+        (after/rel).read_text().splitlines(True),
+        fromfile="a/"+rel if rel in BASE else "/dev/null", tofile="b/"+rel)).encode()
+    verify = dest/"roundtrip"
+    shutil.copytree(before,verify)
+    apply(verify,patch)
+    target = {k:digest(after/k) for k in sorted(set(current)|set(TARGET))}
+    if any(digest(verify/k) != v for k,v in target.items()):
+        stop("Round trip did not create the reviewed tree")
+    apply(verify,patch,reverse=True)
+    if any(digest(verify/k) != v for k,v in current.items()) or any(
+            (verify/k).exists() for k in TARGET if k not in BASE):
+        stop("Rollback did not restore the starting tree")
+    apply(after,(HERE/"Radio-hour-tests.patch.txt").read_bytes())
+    for n, rows in (("base",current),("target",target)):
+        (dest/(n+".sha256")).write_text("".join(f"{v}  {k}\n" for k,v in rows.items()))
+    (dest/"runtime.patch").write_bytes(patch)
+    print("Scratch diff SHA256", digest(dest/"runtime.patch"))
+    print("Staged with reversible local edits only. Review drift and run offline checks.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("app",type=Path)
+    parser.add_argument("fresh_destination",type=Path)
+    args = parser.parse_args()
+    main(args.app, args.fresh_destination)
